@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Data Vendor | Login</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div class="container">
+    <h2>Data Vendor Login</h2>
+
+    <div id="login-box">
+      <input type="email" id="email" placeholder="Email" />
+      <input type="password" id="password" placeholder="Password" />
+      <button id="loginBtn">Login</button>
+      <p>Don’t have an account? <a href="#" id="showSignup">Create one</a></p>
+    </div>
+
+    <div id="signup-box" style="display:none;">
+      <input type="email" id="signupEmail" placeholder="Email" />
+      <input type="password" id="signupPassword" placeholder="Password" />
+      <button id="signupBtn">Sign Up</button>
+      <p>Already have an account? <a href="#" id="showLogin">Login</a></p>
+    </div>
+
+    <p id="message"></p>
+  </div>
+
+  <script type="module">
+    import { auth } from './js/firebase.js';
+    import {
+      createUserWithEmailAndPassword,
+      signInWithEmailAndPassword
+    } from "https://www.gstatic.com/firebasejs/10.13.1/firebase-auth.js";
+
+    const loginBox = document.getElementById("login-box");
+    const signupBox = document.getElementById("signup-box");
+    const showSignup = document.getElementById("showSignup");
+    const showLogin = document.getElementById("showLogin");
+    const message = document.getElementById("message");
+
+    showSignup.addEventListener("click", () => {
+      loginBox.style.display = "none";
+      signupBox.style.display = "block";
+    });
+
+    showLogin.addEventListener("click", () => {
+      signupBox.style.display = "none";
+      loginBox.style.display = "block";
+    });
+
+    // Login
+    document.getElementById("loginBtn").addEventListener("click", async () => {
+      const email = document.getElementById("email").value;
+      const password = document.getElementById("password").value;
+      try {
+        await signInWithEmailAndPassword(auth, email, password);
+        message.textContent = "Login successful ✅";
+        window.location.href = "dashboard.html";
+      } catch (error) {
+        message.textContent = "❌ " + error.message;
+      }
+    });
+
+    // Signup
+    document.getElementById("signupBtn").addEventListener("click", async () => {
+      const email = document.getElementById("signupEmail").value;
+      const password = document.getElementById("signupPassword").value;
+      try {
+        await createUserWithEmailAndPassword(auth, email, password);
+        message.textContent = "Account created successfully ✅";
+        window.location.href = "dashboard.html";
+      } catch (error) {
+        message.textContent = "❌ " + error.message;
+      }
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sign Up</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+<style>
+body{
+  margin:0;
+  font-family:'Poppins',sans-serif;
+  background: linear-gradient(135deg,#1f4037,#99f2c8);
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  height:100vh;
+  color:#fff;
+}
+.container{
+  background: rgba(255,255,255,0.1);
+  backdrop-filter: blur(15px);
+  padding:40px;
+  border-radius:25px;
+  box-shadow:0 10px 30px rgba(0,0,0,0.4);
+  width:90%;
+  max-width:400px;
+  text-align:center;
+  animation:fadeIn 0.8s ease;
+}
+h2{margin-bottom:20px;}
+.input-group{
+  position:relative;
+  margin-bottom:20px;
+}
+.input-group i{
+  position:absolute;
+  left:12px;
+  top:50%;
+  transform:translateY(-50%);
+  opacity:0.7;
+}
+input{
+  width:100%;
+  padding:12px 12px 12px 40px;
+  border-radius:12px;
+  border:none;
+  background:rgba(255,255,255,0.2);
+  color:#fff;
+  font-size:16px;
+  outline:none;
+  transition:0.3s;
+}
+input:focus{
+  background:rgba(255,255,255,0.3);
+  box-shadow:0 0 10px rgba(255,255,255,0.5);
+}
+button{
+  width:100%;
+  padding:12px;
+  font-size:16px;
+  border-radius:12px;
+  border:none;
+  font-weight:600;
+  cursor:pointer;
+  background:linear-gradient(45deg,#00c6ff,#0072ff);
+  color:#fff;
+  transition:0.3s;
+}
+button:hover{
+  transform:scale(1.05);
+}
+#toast{
+  position:fixed;
+  bottom:20px;
+  left:50%;
+  transform:translateX(-50%);
+  background:rgba(0,0,0,0.7);
+  padding:12px 20px;
+  border-radius:12px;
+  color:#fff;
+  font-weight:600;
+  opacity:0;
+  transition:0.5s;
+}
+#toast.show{opacity:1;}
+@keyframes fadeIn{from{opacity:0;transform:translateY(20px);}to{opacity:1;transform:translateY(0);}}
+</style>
+</head>
+<body>
+<div class="container">
+  <h2>Create Account</h2>
+
+  <div class="input-group"><i class="fas fa-user"></i>
+    <input type="text" id="full-name" placeholder="Full Name">
+  </div>
+  <div class="input-group"><i class="fas fa-envelope"></i>
+    <input type="email" id="email" placeholder="Email">
+  </div>
+  <div class="input-group"><i class="fas fa-phone"></i>
+    <input type="tel" id="phone" placeholder="Phone Number" pattern="[0-9]*" inputmode="numeric">
+  </div>
+  <div class="input-group"><i class="fas fa-lock"></i>
+    <input type="password" id="password" placeholder="Password">
+  </div>
+  <div class="input-group"><i class="fas fa-lock"></i>
+    <input type="password" id="confirm-password" placeholder="Confirm Password">
+  </div>
+
+  <button id="signup">Sign Up</button>
+</div>
+<div id="toast">Message</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import { getAuth, createUserWithEmailAndPassword, updateProfile } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import { getFirestore, doc, setDoc } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyDTuxe3jzRQtMP8EPPKhmkQVB8mg9qOfj8",
+  authDomain: "data-vendor-8c53c.firebaseapp.com",
+  projectId: "data-vendor-8c53c",
+  storageBucket: "data-vendor-8c53c.appspot.com",
+  messagingSenderId: "152351418999",
+  appId: "1:152351418999:web:75aab5ed1ca256a89d7472"
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+
+const toast=document.getElementById("toast");
+function showToast(msg){toast.innerText=msg; toast.classList.add("show"); setTimeout(()=>toast.classList.remove("show"),2000);}
+
+document.getElementById("signup").addEventListener("click", async ()=>{
+  const name=document.getElementById("full-name").value.trim();
+  const email=document.getElementById("email").value.trim();
+  const phone=document.getElementById("phone").value.trim();
+  const password=document.getElementById("password").value;
+  const confirm=document.getElementById("confirm-password").value;
+
+  if(!name||!email||!phone||!password||!confirm){ showToast("All fields are required"); return;}
+  if(password!==confirm){ showToast("Passwords do not match"); return;}
+  if(!/^\d+$/.test(phone)){ showToast("Phone must be numbers only"); return;}
+
+  try{
+    const userCred=await createUserWithEmailAndPassword(auth,email,password);
+    await updateProfile(userCred.user,{displayName:name});
+    await setDoc(doc(db,"users",userCred.user.uid),{name,email,phone,createdAt:new Date()});
+    showToast("Account created successfully!");
+    setTimeout(()=>window.location.href="login.html",2000);
+  }catch(error){ showToast(error.message);}
+});
+</script>
+</body>
+</html>

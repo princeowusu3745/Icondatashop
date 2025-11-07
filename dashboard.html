@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>User Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+<style>
+body{
+  margin:0;
+  font-family:'Poppins',sans-serif;
+  background: linear-gradient(135deg,#4a00e0,#8e2de2);
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  min-height:100vh;
+  color:#fff;
+}
+.container{
+  background: rgba(255,255,255,0.1);
+  backdrop-filter: blur(20px);
+  padding:40px;
+  border-radius:25px;
+  box-shadow:0 15px 40px rgba(0,0,0,0.4);
+  width:90%;
+  max-width:450px;
+  text-align:center;
+  animation:fadeInUp 0.8s ease;
+}
+h2,h3{margin-bottom:15px;}
+#date-time{font-size:14px;margin-bottom:20px;opacity:0.8;}
+input, select{
+  width:100%;
+  padding:12px 12px 12px 40px;
+  border-radius:12px;
+  border:none;
+  margin-bottom:15px;
+  font-size:16px;
+  outline:none;
+  background:rgba(255,255,255,0.2);
+  color:#fff;
+  transition:0.3s;
+}
+input:focus,select:focus{background:rgba(255,255,255,0.35); box-shadow:0 0 10px rgba(255,255,255,0.5);}
+.input-group{
+  position:relative;
+  margin-bottom:15px;
+}
+.input-group i{
+  position:absolute;
+  left:12px;
+  top:50%;
+  transform:translateY(-50%);
+  opacity:0.7;
+}
+button{
+  width:100%;
+  padding:12px;
+  font-size:16px;
+  border-radius:12px;
+  border:none;
+  font-weight:600;
+  cursor:pointer;
+  color:#fff;
+  margin-bottom:10px;
+  transition:0.3s;
+}
+#buy{background:linear-gradient(45deg,#00c6ff,#0072ff);}
+#logout{background:linear-gradient(45deg,#ff3e3e,#e61e1e);}
+button:hover{transform:scale(1.05); box-shadow:0 5px 15px rgba(0,0,0,0.3);}
+#bundle-price{margin-bottom:20px;font-weight:600; font-size:16px; transition:0.3s; opacity:0;}
+#toast{
+  position:fixed;
+  bottom:20px;
+  left:50%;
+  transform:translateX(-50%);
+  background:rgba(0,0,0,0.7);
+  padding:12px 20px;
+  border-radius:12px;
+  color:#fff;
+  font-weight:600;
+  opacity:0;
+  transition:0.5s;
+}
+#toast.show{opacity:1;}
+#user-email{margin-bottom:10px;font-weight:600;}
+#purchase-history{
+  text-align:left;
+  max-height:200px;
+  overflow-y:auto;
+  margin-top:20px;
+  padding:10px;
+  background:rgba(255,255,255,0.1);
+  border-radius:12px;
+  display:none;
+}
+.purchase-item{
+  border-bottom:1px solid rgba(255,255,255,0.2);
+  padding:8px 5px;
+  font-size:14px;
+  display:flex;
+  flex-wrap:wrap;
+  justify-content:space-between;
+  align-items:center;
+  opacity:0;
+  transform:translateX(-20px);
+  animation:slideIn 0.5s forwards;
+  margin-bottom:5px;
+}
+.purchase-item i{
+  margin-right:5px;
+  color:#00c6ff;
+}
+@keyframes fadeInUp{from{opacity:0;transform:translateY(20px);}to{opacity:1;transform:translateY(0);}}
+@keyframes slideIn{from{opacity:0; transform:translateX(-20px);}to{opacity:1; transform:translateX(0);}}
+</style>
+</head>
+<body>
+<div class="container">
+  <h2>Welcome to Your Dashboard</h2>
+  <div id="date-time"></div>
+  <p id="user-email"></p>
+
+  <h3>Buy Data Bundle</h3>
+  <div class="input-group">
+    <i class="fas fa-signal"></i>
+    <select id="network">
+      <option value="">-- Select Network --</option>
+      <option value="MTN">MTN</option>
+      <option value="Vodafone">Vodafone</option>
+      <option value="AirtelTigo">AirtelTigo</option>
+    </select>
+  </div>
+
+  <div class="input-group">
+    <i class="fas fa-box"></i>
+    <select id="bundle">
+      <option value="">-- Select Bundle --</option>
+    </select>
+  </div>
+  <div id="bundle-price"></div>
+
+  <div class="input-group">
+    <i class="fas fa-phone"></i>
+    <input type="tel" id="phone" placeholder="Phone Number" pattern="[0-9]*" inputmode="numeric">
+  </div>
+
+  <button id="buy">Buy Now</button>
+  <button id="logout">Logout</button>
+
+  <div id="purchase-history"></div>
+</div>
+<div id="toast"></div>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import { getFirestore, collection, addDoc, serverTimestamp, query, where, getDocs, orderBy } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+
+// --- Firebase config ---
+const firebaseConfig = {
+  apiKey: "AIzaSyDTuxe3jzRQtMP8EPPKhmkQVB8mg9qOfj8",
+  authDomain: "data-vendor-8c53c.firebaseapp.com",
+  projectId: "data-vendor-8c53c",
+  storageBucket: "data-vendor-8c53c.appspot.com",
+  messagingSenderId: "152351418999",
+  appId: "1:152351418999:web:75aab5ed1ca256a89d7472"
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+
+// --- Toast function ---
+const toast = document.getElementById("toast");
+function showToast(msg){
+  toast.innerText = msg;
+  toast.classList.add("show");
+  setTimeout(()=>toast.classList.remove("show"),2000);
+}
+
+// --- Update Date & Time ---
+const dateTimeEl = document.getElementById("date-time");
+function updateTime(){
+  const now = new Date();
+  const options = { weekday:'short', year:'numeric', month:'short', day:'numeric', hour:'2-digit', minute:'2-digit', second:'2-digit' };
+  dateTimeEl.innerText = now.toLocaleDateString('en-GB', options);
+}
+setInterval(updateTime, 1000);
+updateTime();
+
+// --- Display logged-in user email & load purchase history ---
+const userEmailEl = document.getElementById("user-email");
+const purchaseHistoryEl = document.getElementById("purchase-history");
+
+onAuthStateChanged(auth, async user => {
+  if(user){
+    userEmailEl.innerText = `Logged in as: ${user.email}`;
+    await loadPurchaseHistory(user.email);
+  }else{
+    window.location.href="login.html";
+  }
+});
+
+// --- Bundle options ---
+const bundleSelect = document.getElementById("bundle");
+const bundlePriceEl = document.getElementById("bundle-price");
+const bundles = [1,2,3,4,5,6,8,10,15,20,25,30,40,50,100];
+const bundlePrices = {1:1,2:2,3:3,4:4,5:5,6:6,8:8,10:10,15:15,20:20,25:25,30:30,40:40,50:50,100:100};
+
+bundles.forEach(b=>{
+  const opt = document.createElement("option");
+  opt.value = b;
+  opt.innerText = b+" GB";
+  bundleSelect.appendChild(opt);
+});
+
+bundleSelect.addEventListener("change", ()=>{
+  const val = bundleSelect.value;
+  if(val){
+    bundlePriceEl.innerText = `Price: ${bundlePrices[val]} GHS`;
+    bundlePriceEl.style.opacity = 1;
+  } else {
+    bundlePriceEl.innerText = "";
+    bundlePriceEl.style.opacity = 0;
+  }
+});
+
+// --- Buy Now ---
+document.getElementById("buy").addEventListener("click", async ()=>{
+  const network = document.getElementById("network").value;
+  const bundle = bundleSelect.value;
+  const phone = document.getElementById("phone").value.trim();
+  const user = auth.currentUser;
+
+  if(!network || !bundle || !phone){ showToast("All fields are required!"); return;}
+  if(!/^\d+$/.test(phone)){ showToast("Phone must be numbers only"); return;}
+
+  try{
+    await addDoc(collection(db,"purchases"),{
+      user: user.email,
+      network,
+      bundle,
+      phone,
+      price: bundlePrices[bundle],
+      time: serverTimestamp()
+    });
+    showToast("✅ Purchase saved!");
+    document.getElementById("phone").value="";
+    bundleSelect.value="";
+    bundlePriceEl.innerText="";
+    bundlePriceEl.style.opacity=0;
+    await loadPurchaseHistory(user.email); // Refresh history
+  }catch(err){
+    showToast(err.message);
+  }
+});
+
+// --- Load user purchase history ---
+async function loadPurchaseHistory(email){
+  const q = query(collection(db,"purchases"), where("user","==",email), orderBy("time","desc"));
+  const snapshot = await getDocs(q);
+  purchaseHistoryEl.innerHTML="";
+  if(snapshot.empty){
+    purchaseHistoryEl.style.display="none";
+    return;
+  }
+  purchaseHistoryEl.style.display="block";
+
+  snapshot.forEach(doc=>{
+    const data = doc.data();
+    const div = document.createElement("div");
+    div.classList.add("purchase-item");
+
+    const date = data.time?.toDate ? data.time.toDate().toLocaleString() : '';
+
+    // Choose network icon
+    let networkIcon="";
+    if(data.network==="MTN") networkIcon='<i class="fas fa-signal"></i>';
+    else if(data.network==="Vodafone") networkIcon='<i class="fas fa-wifi"></i>';
+    else if(data.network==="AirtelTigo") networkIcon='<i class="fas fa-network-wired"></i>';
+
+    div.innerHTML = `${networkIcon} ${data.network} - <i class="fas fa-box"></i> ${data.bundle} GB - <i class="fas fa-money-bill-wave"></i> ${data.price} GHS - <i class="fas fa-phone"></i> ${data.phone} - <i class="fas fa-calendar-alt"></i> ${date}`;
+
+    purchaseHistoryEl.appendChild(div);
+  });
+}
+
+// --- Logout ---
+document.getElementById("logout").addEventListener("click", ()=>{
+  signOut(auth).then(()=>window.location.href="login.html");
+});
+</script>
+</body>
+</html>
